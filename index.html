@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Controle de Produtos</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 20px;
+    background: #f4f4f4;
+}
+
+h1 {
+    text-align: center;
+}
+
+form, .search {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+input {
+    margin: 5px;
+    padding: 8px;
+}
+
+button {
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+}
+
+.low-stock {
+    background-color: #ffcccc;
+}
+
+.message {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.success {
+    background: #d4edda;
+}
+
+.error {
+    background: #f8d7da;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Sistema de Controle de Produtos</h1>
+
+<div id="message"></div>
+
+<form id="productForm">
+    <input type="hidden" id="codigo">
+
+    <input type="text" id="nome" placeholder="Nome do Produto" required>
+    <input type="text" id="descricao" placeholder="Descrição" required>
+    <input type="number" id="preco" placeholder="Preço" required>
+    <input type="number" id="quantidade" placeholder="Quantidade" required>
+
+    <button type="submit">Salvar</button>
+</form>
+
+<div class="search">
+    <input type="text" id="search" placeholder="Buscar produto pelo nome">
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Nome</th>
+            <th>Descrição</th>
+            <th>Preço</th>
+            <th>Quantidade</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody id="productList"></tbody>
+</table>
+
+<script>
+let produtos = [];
+
+const form = document.getElementById("productForm");
+const lista = document.getElementById("productList");
+const messageDiv = document.getElementById("message");
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const codigo = document.getElementById("codigo").value;
+    const nome = document.getElementById("nome").value.trim();
+    const descricao = document.getElementById("descricao").value.trim();
+    const preco = parseFloat(document.getElementById("preco").value);
+    const quantidade = parseInt(document.getElementById("quantidade").value);
+
+    if (!nome || !descricao || preco <= 0 || quantidade < 0) {
+        showMessage("Dados inválidos!", "error");
+        return;
+    }
+
+    if (codigo) {
+        const produto = produtos.find(p => p.codigo == codigo);
+        produto.nome = nome;
+        produto.descricao = descricao;
+        produto.preco = preco;
+        produto.quantidade = quantidade;
+        showMessage("Produto atualizado com sucesso!", "success");
+    } else {
+        const novoProduto = {
+            codigo: Date.now(),
+            nome,
+            descricao,
+            preco,
+            quantidade
+        };
+        produtos.push(novoProduto);
+        showMessage("Produto cadastrado!", "success");
+    }
+
+    form.reset();
+    render();
+});
+
+function render() {
+    lista.innerHTML = "";
+
+    const busca = document.getElementById("search").value.toLowerCase();
+
+    produtos
+        .filter(p => p.nome.toLowerCase().includes(busca))
+        .forEach(produto => {
+            const tr = document.createElement("tr");
+
+            if (produto.quantidade < 5) {
+                tr.classList.add("low-stock");
+            }
+
+            tr.innerHTML = `
+                <td>${produto.codigo}</td>
+                <td>${produto.nome}</td>
+                <td>${produto.descricao}</td>
+                <td>R$ ${produto.preco.toFixed(2)}</td>
+                <td>${produto.quantidade}</td>
+                <td>
+                    <button onclick="editar(${produto.codigo})">Editar</button>
+                    <button onclick="remover(${produto.codigo})">Excluir</button>
+                </td>
+            `;
+
+            lista.appendChild(tr);
+        });
+}
+
+function editar(codigo) {
+    const produto = produtos.find(p => p.codigo == codigo);
+
+    document.getElementById("codigo").value = produto.codigo;
+    document.getElementById("nome").value = produto.nome;
+    document.getElementById("descricao").value = produto.descricao;
+    document.getElementById("preco").value = produto.preco;
+    document.getElementById("quantidade").value = produto.quantidade;
+}
+
+function remover(codigo) {
+    produtos = produtos.filter(p => p.codigo != codigo);
+    showMessage("Produto removido!", "success");
+    render();
+}
+
+function showMessage(texto, tipo) {
+    messageDiv.innerHTML = `<div class="message ${tipo}">${texto}</div>`;
+    setTimeout(() => messageDiv.innerHTML = "", 3000);
+}
+
+document.getElementById("search").addEventListener("input", render);
+
+render();
+</script>
+
+</body>
+</html>
